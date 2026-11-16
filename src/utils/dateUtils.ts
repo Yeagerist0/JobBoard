@@ -1,8 +1,12 @@
 export const formatDistanceToNow = (date: Date): string => {
+    const timestamp = date.getTime();
+    if (Number.isNaN(timestamp)) {
+      return 'unknown';
+    }
     const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    const diffInSeconds = Math.floor((now.getTime() - timestamp) / 1000);
     
-    // Less than a minute
+    // Less than a minute (or slightly ahead of client clock)
     if (diffInSeconds < 60) {
       return 'just now';
     }
