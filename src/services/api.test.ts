@@ -48,4 +48,13 @@ describe('job search modes', () => {
     expect(result.data[0].job_title).toBe('Software Developer');
     expect(get).not.toHaveBeenCalled();
   });
+
+  it('treats whitespace-only apiKey as demo mode and raises on live error status', async () => {
+    const demo = await searchJobs(params, '   ');
+    expect(demo.data).toHaveLength(3);
+    expect(get).not.toHaveBeenCalled();
+
+    get.mockResolvedValue({ data: { status: 'ERROR' } });
+    await expect(fetchJobDetails('live-1', 'visitor-key')).rejects.toThrow('JSearch returned an error');
+  });
 });

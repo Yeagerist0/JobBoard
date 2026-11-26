@@ -36,7 +36,8 @@ const searchDemoJobs = (params: JobSearchParams): JobSearchResponse => {
 };
 
 export const searchJobs = async (params: JobSearchParams, apiKey: string): Promise<JobSearchResponse> => {
-  if (!apiKey) return searchDemoJobs(params);
+  const key = apiKey.trim();
+  if (!key) return searchDemoJobs(params);
 
     // Build query parameters
     const queryParams: Record<string, string> = {
@@ -61,7 +62,7 @@ export const searchJobs = async (params: JobSearchParams, apiKey: string): Promi
       queryParams.job_requirements = 'more_than_3_years_experience';
     }
 
-    const response = await apiClient.get('/search', { params: queryParams, headers: liveHeaders(apiKey) });
+    const response = await apiClient.get('/search', { params: queryParams, headers: liveHeaders(key) });
     if (response.data.status === 'ERROR') throw new Error('JSearch returned an error');
     const payload = response.data.data;
     const jobs: Job[] = Array.isArray(payload) ? payload : Array.isArray(payload?.jobs) ? payload.jobs : [];
@@ -75,12 +76,14 @@ export const searchJobs = async (params: JobSearchParams, apiKey: string): Promi
 };
 
 export const fetchJobDetails = async (jobId: string, apiKey: string): Promise<{ data: Job[] }> => {
-  if (!apiKey) return { data: demoJobs.filter((job) => job.job_id === jobId) };
+  const key = apiKey.trim();
+  if (!key) return { data: demoJobs.filter((job) => job.job_id === jobId) };
 
   const response = await apiClient.get('/job-details', {
     params: { job_id: jobId },
-    headers: liveHeaders(apiKey)
+    headers: liveHeaders(key)
   });
+  if (response.data.status === 'ERROR') throw new Error('JSearch returned an error');
   const payload = response.data.data;
   return { data: Array.isArray(payload) ? payload : payload?.jobs || [] };
 };
