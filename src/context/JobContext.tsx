@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Job, JobSearchParams } from '../types/job';
 import { searchJobs } from '../services/api';
+import {
+  mergePaginatedJobs,
+  readStoredSavedJobs,
+  readStoredSearchParams,
+} from './jobStorage';
 
 interface JobContextType {
   jobs: Job[];
@@ -34,27 +39,32 @@ export const JobProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchParams, setSearchParams] = useState<JobSearchParams>(() => {
-    // Load saved search params from localStorage if available
-    const savedParams = localStorage.getItem('jobSearchParams');
-    return savedParams ? JSON.parse(savedParams) : defaultSearchParams;
-  });
+  const [searchParams, setSearchParams] = useState<JobSearchParams>(() =>
+    readStoredSearchParams(localStorage.getItem('jobSearchParams'), defaultSearchParams)
+  );
   const [totalJobs, setTotalJobs] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
-  const [savedJobs, setSavedJobs] = useState<string[]>(() => {
-    const saved = localStorage.getItem('savedJobs');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [savedJobs, setSavedJobs] = useState<string[]>(() =>
+    readStoredSavedJobs(localStorage.getItem('savedJobs'))
+  );
 
   // Save params to localStorage whenever they change
   useEffect(() => {
-    localStorage.setItem('jobSearchParams', JSON.stringify(searchParams));
+    try {
+      localStorage.setItem('jobSearchParams', JSON.stringify(searchParams));
+    } catch {
+      // Ignore storage quota / private-mode write failures
+    }
   }, [searchParams]);
 
   // Save bookmarked jobs to localStorage
   useEffect(() => {
-    localStorage.setItem('savedJobs', JSON.stringify(savedJobs));
+    try {
+      localStorage.setItem('savedJobs', JSON.stringify(savedJobs));
+    } catch {
+      // Ignore storage quota / private-mode write failures
+    }
   }, [savedJobs]);
 
   const fetchJobs = useCallback(async () => {
@@ -64,11 +74,7 @@ export const JobProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const response = await searchJobs(searchParams, apiKey);
       
-      if (searchParams.page === 1) {
-        setJobs(response.data);
-      } else {
-        setJobs(prevJobs => [...prevJobs, ...response.data]);
-      }
+      setJobs(prevJobs => mergePaginatedJobs(prevJobs, response.data, searchParams.page));
       
       setTotalJobs(response.total_jobs);
       setCurrentPage(response.current_page);
