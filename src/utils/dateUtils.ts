@@ -36,12 +36,12 @@ export const formatDistanceToNow = (date: Date): string => {
     }
     
     // Less than a year
-    const diffInMonths = Math.floor(diffInDays / 30);
-    if (diffInMonths < 12) {
+    if (diffInDays < 365) {
+      const diffInMonths = Math.max(1, Math.floor(diffInDays / 30));
       return `${diffInMonths} ${diffInMonths === 1 ? 'month' : 'months'} ago`;
     }
     
     // More than a year
-    const diffInYears = Math.floor(diffInDays / 365);
+    const diffInYears = Math.max(1, Math.floor(diffInDays / 365));
     return `${diffInYears} ${diffInYears === 1 ? 'year' : 'years'} ago`;
   };
