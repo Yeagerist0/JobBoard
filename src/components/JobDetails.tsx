@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bookmark, Building, MapPin, Calendar, ExternalLink, Briefcase } from 'lucide-react';
 import { fetchJobDetails } from '../services/api';
 import { formatDistanceToNow } from '../utils/dateUtils';
+import { safeExternalUrl } from '../utils/urlUtils';
 import { useJobContext } from '../context/JobContext';
 import JobDetailsSkeleton from './skeletons/JobDetailsSkeleton';
 import DOMPurify from 'dompurify';
@@ -64,8 +65,10 @@ const JobDetails: React.FC = () => {
     ? formatDistanceToNow(new Date(job.job_posted_at_datetime_utc))
     : 'Recently';
   
-  // Default logo if none is provided
-  const logoUrl = job.employer_logo || "https://via.placeholder.com/100?text=Logo";
+  // Default logo if none is provided or scheme is unsafe
+  const logoUrl =
+    safeExternalUrl(job.employer_logo) || "https://via.placeholder.com/100?text=Logo";
+  const applyUrl = safeExternalUrl(job.job_apply_link);
   
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
@@ -115,15 +118,21 @@ const JobDetails: React.FC = () => {
               {saved ? 'Saved' : 'Save Job'}
             </button>
             
-            <a 
-              href={job.job_apply_link} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Apply Now
-              <ExternalLink className="ml-2 h-4 w-4" />
-            </a>
+            {applyUrl ? (
+              <a 
+                href={applyUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Apply Now
+                <ExternalLink className="ml-2 h-4 w-4" />
+              </a>
+            ) : (
+              <span className="inline-flex items-center px-4 py-2 border border-gray-200 rounded-md text-sm font-medium text-gray-400 bg-gray-100 cursor-not-allowed">
+                Application link unavailable
+              </span>
+            )}
           </div>
         </div>
         
@@ -225,18 +234,26 @@ const JobDetails: React.FC = () => {
         
         {/* Apply Button */}
         <div className="mt-8 text-center">
-          <a 
-            href={job.job_apply_link} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="inline-flex items-center px-8 py-3 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-300"
-          >
-            Apply for this position
-            <ExternalLink className="ml-2 h-5 w-5" />
-          </a>
-          <p className="text-sm text-gray-500 mt-2">
-            You'll be redirected to the employer's website to complete your application
-          </p>
+          {applyUrl ? (
+            <>
+              <a 
+                href={applyUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-flex items-center px-8 py-3 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-300"
+              >
+                Apply for this position
+                <ExternalLink className="ml-2 h-5 w-5" />
+              </a>
+              <p className="text-sm text-gray-500 mt-2">
+                You'll be redirected to the employer's website to complete your application
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-gray-500">
+              No valid external application link was provided for this listing.
+            </p>
+          )}
         </div>
       </div>
     </div>
